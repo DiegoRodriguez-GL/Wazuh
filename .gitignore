@@ -1,0 +1,29 @@
+# Configuración local del entorno de trabajo
+.claude/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Secretos y datos sensibles (nunca commitear)
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+secrets/
+.env
+.env.*
+vault-token
+*-onboarding-package.tar.gz
+
+# Datos generados por scripts de aprovisionamiento
+customers/
+!customers/.gitkeep
+
+# Logs y temporales
+*.log
+*.tmp
+tmp/

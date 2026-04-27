@@ -1,0 +1,76 @@
+{
+  "policy": {
+    "policy_id": "wazuh-alerts-policy-silver",
+    "description": "ISM policy for Wazuh alerts indices — Silver tier (90d hot, 365d total)",
+    "default_state": "hot",
+    "schema_version": 1,
+    "states": [
+      {
+        "name": "hot",
+        "actions": [
+          {
+            "replica_count": { "number_of_replicas": 1 }
+          }
+        ],
+        "transitions": [
+          {
+            "state_name": "warm",
+            "conditions": { "min_index_age": "30d" }
+          }
+        ]
+      },
+      {
+        "name": "warm",
+        "actions": [
+          {
+            "replica_count": { "number_of_replicas": 0 }
+          },
+          {
+            "force_merge": { "max_num_segments": 1 }
+          },
+          {
+            "read_only": {}
+          }
+        ],
+        "transitions": [
+          {
+            "state_name": "cold",
+            "conditions": { "min_index_age": "90d" }
+          }
+        ]
+      },
+      {
+        "name": "cold",
+        "actions": [
+          {
+            "snapshot": {
+              "repository": "greenlock-snapshots",
+              "snapshot": "ism-cold-{{ctx.index}}"
+            }
+          },
+          {
+            "delete": {}
+          }
+        ],
+        "transitions": [
+          {
+            "state_name": "delete",
+            "conditions": { "min_index_age": "365d" }
+          }
+        ]
+      },
+      {
+        "name": "delete",
+        "actions": [
+          { "delete": {} }
+        ]
+      }
+    ],
+    "ism_template": [
+      {
+        "index_patterns": ["wazuh-alerts-*-*"],
+        "priority": 100
+      }
+    ]
+  }
+}

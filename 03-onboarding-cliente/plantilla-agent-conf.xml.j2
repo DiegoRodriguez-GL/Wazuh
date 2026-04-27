@@ -1,0 +1,195 @@
+<!--
+  Plantilla agent.conf para Wazuh Manager — grupo customer-__SLUG__
+  Tier: __TIER__
+  Customer ID: __CUSTOMER_ID__
+
+  Variables sustituidas por crear-tenant-cliente.sh:
+    __SLUG__         -> slug del cliente (ej. acme)
+    __CUSTOMER_ID__  -> id incremental (ej. 1001)
+    __TIER__         -> bronze | silver | gold
+-->
+<agent_config>
+
+  <!-- ===================== LABELS OBLIGATORIOS ===================== -->
+  <labels>
+    <label key="customer">__SLUG__</label>
+    <label key="customer_id">__CUSTOMER_ID__</label>
+    <label key="tier">__TIER__</label>
+    <label key="onboarded_by">greenlock-mssp</label>
+  </labels>
+
+  <!-- ===================== CLIENT BUFFER (anti-flooding) ===================== -->
+  <client_buffer>
+    <disabled>no</disabled>
+    <queue_size>10000</queue_size>
+    <events_per_second>500</events_per_second>
+  </client_buffer>
+
+  <!-- ===================== ROOTCHECK ===================== -->
+  <rootcheck>
+    <disabled>no</disabled>
+    <check_files>yes</check_files>
+    <check_trojans>yes</check_trojans>
+    <check_dev>yes</check_dev>
+    <check_sys>yes</check_sys>
+    <check_pids>yes</check_pids>
+    <check_ports>yes</check_ports>
+    <check_if>yes</check_if>
+    <frequency>43200</frequency>
+    <skip_nfs>yes</skip_nfs>
+  </rootcheck>
+
+  <!-- ===================== SYSCHECK / FIM ===================== -->
+  <syscheck>
+    <disabled>no</disabled>
+    <!-- Frecuencia ajustada por tier: bronze 12h, silver/gold 6h -->
+    <frequency>21600</frequency>
+    <scan_on_start>yes</scan_on_start>
+    <auto_ignore>no</auto_ignore>
+    <alert_new_files>yes</alert_new_files>
+    <process_priority>10</process_priority>
+
+    <!-- Linux/macOS: directorios estándar -->
+    <directories check_all="yes" realtime="yes">/etc</directories>
+    <directories check_all="yes" realtime="yes">/usr/bin,/usr/sbin</directories>
+    <directories check_all="yes" realtime="yes">/bin,/sbin</directories>
+    <directories check_all="yes">/boot</directories>
+    <directories check_all="yes" realtime="yes">/var/www</directories>
+
+    <!-- Windows: rutas estándar -->
+    <directories check_all="yes" realtime="yes">%PROGRAMFILES%</directories>
+    <directories check_all="yes" realtime="yes">%PROGRAMFILES(X86)%</directories>
+    <directories check_all="yes" realtime="yes">%WINDIR%\System32</directories>
+
+    <!-- Ignorar ruido común -->
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/mail/statistics</ignore>
+    <ignore>/etc/random-seed</ignore>
+    <ignore>/etc/random.seed</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore>/etc/httpd/logs</ignore>
+    <ignore>/etc/utmpx</ignore>
+    <ignore>/etc/wtmpx</ignore>
+    <ignore>/etc/cups/certs</ignore>
+    <ignore>/etc/dumpdates</ignore>
+    <ignore>/etc/svc/volatile</ignore>
+    <ignore type="sregex">.log$|.swp$</ignore>
+
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+
+    <nodiff>/etc/ssl/private.key</nodiff>
+  </syscheck>
+
+  <!-- ===================== VULNERABILITY DETECTION ===================== -->
+  <wodle name="vulnerability-detector">
+    <disabled>no</disabled>
+    <interval>5m</interval>
+    <run_on_start>yes</run_on_start>
+  </wodle>
+
+  <!-- ===================== SYSCOLLECTOR (inventario hw/sw) ===================== -->
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="no">yes</ports>
+    <processes>yes</processes>
+    <hotfixes>yes</hotfixes>
+  </wodle>
+
+  <!-- ===================== SCA (Security Configuration Assessment) ===================== -->
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
+
+  <!-- ===================== LOG COLLECTION ===================== -->
+  <!-- Linux -->
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/auth.log</location>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/syslog</location>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/messages</location>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/secure</location>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/maillog</location>
+  </localfile>
+
+  <localfile>
+    <log_format>command</log_format>
+    <command>df -P</command>
+    <frequency>360</frequency>
+  </localfile>
+
+  <localfile>
+    <log_format>full_command</log_format>
+    <command>last -Fwx</command>
+    <frequency>3600</frequency>
+  </localfile>
+
+  <!-- Windows -->
+  <localfile>
+    <location>Application</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <localfile>
+    <location>Security</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <localfile>
+    <location>System</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <localfile>
+    <location>Microsoft-Windows-PowerShell/Operational</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <localfile>
+    <location>Microsoft-Windows-Sysmon/Operational</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <!-- ===================== ACTIVE RESPONSE ===================== -->
+  <!-- Por defecto NO se incluye ningún active-response.
+       Se habilita por agent_group cuando el cliente firma autorización
+       y el SOC L2 valida la lista de respuestas permitidas.
+       Ejemplo (descomentar tras autorización):
+
+  <active-response>
+    <command>firewall-drop</command>
+    <location>local</location>
+    <rules_id>5710</rules_id>
+    <timeout>600</timeout>
+  </active-response>
+  -->
+
+</agent_config>
